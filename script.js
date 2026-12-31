@@ -1,58 +1,115 @@
+
+/*
+  MIT License
+  Copyright (c) 2026 George H. Williams
+  Permission is hereby granted...
+  [See MIT License text for full details]
+*/
+
 $(document).ready(function () {
 
-  /* When the "Submit" button is clicked, all this happens */
-    $("#create_button").click(function () {
-      
-      // Prevent the form from actually submitting
-        event.preventDefault();
+  /* Determines whether the user-defined name is required */
+  function updateNameRequirement() {
 
-      /* Gets data from the form to build the output */
-        let button_name = $("#button_name").val().trim();
-        let button_url = $("#button_url").val().trim();
-        
-        console.log('button_name: ' + button_name);
-        console.log('button_url: ' + button_url);
+    const userDefined = $('#name_radio-1').is(':checked');
 
-        let buttonType = $('input[name="button_type"]:checked').val() || 'primary';
-        let buttonClass = 'btn btn-' + buttonType + ' btn-lg';
+    $('#button_name').prop('required', userDefined);
+  }
 
-        console.log('buttonClass: ' + buttonClass);
+  /* Set initial required status when page loads */
+  updateNameRequirement();
 
-        let buttonNameRaw = $('input[name="name_selection"]:checked').val() || '-ERROR-';
-        let buttonName = ''
+  /* Update required status whenever name selection changes */
+  $('input[name="name_selection"]').change(function () {
+    updateNameRequirement();
+  });
 
-        if (buttonNameRaw === 'user_defined') {
-          buttonName = button_name
-        } else buttonName = buttonNameRaw
 
-        console.log('buttonName: ' + buttonName);
+  /* When the "Submit" button is clicked */
+  $("#create_button").click(function () {
 
-        $("#output").val(
-          '<p><a class="' + 
-          buttonClass +
-          '" style="margin-top: 1em;" href="' + 
-          button_url +
-          '">' + 
-          buttonName +
-          '</a></p>'
-        );
-        
+    /* Gets data from the form */
+    let button_name = $("#button_name").val().trim();
+    let button_url = $("#button_url").val().trim();
 
-    });
+    let buttonNameRaw = $('input[name="name_selection"]:checked').val() || '-ERROR-';
 
-  /* Copies output to clipboard */
-    $("#copy_to_clipboard").click(function () {
-      event.preventDefault();
-      var copy_output = $("#output").val().trim();
-      console.log(copy_output);
-      navigator.clipboard.writeText(copy_output);
-    })
+    /* Make sure URL is valid and not blank */
+    if (!button_url) {
+      $buttonUrl[0].reportValidity();
+      return;
+    }
 
-  /* Adds function to reset button */
-    $("#reset").click(function () {
-      event.preventDefault();
-      $("input, textarea").val("");
-      $("#type_link, #name_radio-1").prop("checked", true);
-    });
+    /* Make sure name is entered if user-defined */
+    if ($("#button_name").prop("required") && !button_name) {
+      $("#button_name")[0].reportValidity();
+      return;
+    }
+
+    /* Gets button type and size */
+    let buttonType = $('input[name="button_type"]:checked').val() || 'primary';
+    let buttonsize = $('input[name="button_size"]:checked').val() || '';
+    let buttonClass = 'btn btn-' + buttonType + ' ' + buttonsize;
+
+    /* Gets button target */
+    const buttonTarget = $('#open_new_window').is(':checked') ? '_blank' : '_self';
+    const buttonTargetIcon = $('#open_new_window').is(':checked') ? '  <i class="fa fa-square-up-right"></i>' : '';
+
+    /* Determines button name */
+    let buttonName = '';
+
+    if (buttonNameRaw === 'user_defined') {
+      buttonName = $('<div>').text(button_name).html();
+    } else {
+      buttonName = buttonNameRaw;
+    }
+
+    /* Generates the button HTML */
+    $("#output").val(
+      '<a class="' +
+      buttonClass +
+      '" style="margin-top: 1em;" href="' +
+      $('<div>').text(button_url).html() +
+      '" target="' +
+      buttonTarget +
+      '"' +
+      (buttonTarget === '_blank' ? ' rel="noopener noreferrer"' : '') +
+      '>' +
+      buttonName +
+      buttonTargetIcon +
+      '</a>'
+    );
+
+  });
+
+
+  /* Adds function to "Copy output to clipboard" button */
+  $("#copy_to_clipboard").click(async function () {
+
+    let copy_output = $("#output").val().trim();
+
+    if (!copy_output) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(copy_output);
+    } catch (error) {
+      console.error('Unable to copy to clipboard:', error);
+    }
+
+  });
+
+
+  /* Adds function to "Reset" button */
+  $("#reset").click(function () {
+
+    /* Restores original HTML form defaults */
+    $("#aspen_button_creator")[0].reset();
+
+    /* Recalculates required status */
+    updateNameRequirement();
+
+  });
 
 });
